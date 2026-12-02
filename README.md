@@ -5,15 +5,11 @@
 
 Este projeto explora o potencial do sensoriamento remoto para compreender trajetórias de recuperação da vegetação na Caatinga. A proposta combina o histórico de uso e cobertura da terra com imagens de satélite, referências locais e informações de precipitação, buscando identificar indicadores que possam subsidiar o aprimoramento de estratégias de monitoramento.
 
-## A ideia: comparar trajetórias, não apenas pixels
-
 Uma área em regeneração é analisada em relação a duas referências próximas: uma pastagem persistente e uma área de vegetação nativa cartograficamente estável, preferencialmente da mesma formação vegetal. A proximidade e a similaridade ambiental orientam a seleção, sem pressupor que as áreas sejam ecologicamente equivalentes.
 
 ![Esquema de busca e pareamento](figuras/pareamento.svg)
 
 A busca considera o histórico de cobertura, a homogeneidade dos polígonos, a persistência das classes, a distância e características ambientais como relevo e precipitação. Mais de uma referência candidata pode ser mantida para revisão visual.
-
-## Da paisagem à série temporal
 
 ```mermaid
 flowchart LR
@@ -27,9 +23,9 @@ flowchart LR
 
 | Etapa | O que buscamos | Resultado |
 | --- | --- | --- |
-| **1 · Prospecção** | Identificar trajetórias de regeneração e referências locais comparáveis a partir do MapBiomas. | Polígonos candidatos e grupos pareados. |
-| **2 · Curadoria** | Examinar o histórico visual das áreas com imagens Planet, composições RGB, infravermelho, NDVI e GIFs. | Grupos revisados, com decisões documentadas. |
-| **3 · Séries temporais** | Explorar respostas espectrais, radar e precipitação nas mesmas unidades espaciais. | Dados tabulares para análises no R. |
+| **1. Prospecção** | Identificar trajetórias de regeneração e referências locais comparáveis a partir do MapBiomas. | Polígonos candidatos e grupos pareados. |
+| **2. Curadoria** | Examinar o histórico visual das áreas com imagens Planet, composições RGB, infravermelho, NDVI e GIFs. | Grupos revisados, com decisões documentadas. |
+| **3. Séries temporais** | Explorar respostas espectrais, radar e precipitação nas mesmas unidades espaciais. | Dados tabulares para análises no R. |
 
 ## O que podemos aprender?
 
@@ -64,7 +60,7 @@ Processamento no Google Earth Engine e análise de séries temporais no R.
 
 Para execução, configurações, critérios e detalhes das saídas, consulte o [guia técnico](LEIA_ME_caatinga.txt).
 
-## Uma ferramenta em desenvolvimento
+## Ferramenta em desenvolvimento
 
 Esta é uma abordagem exploratória, aberta à revisão dos critérios, indicadores e escalas de análise. As referências cartográficas não comprovam conservação ecológica; os sinais remotos não substituem a avaliação de campo. A comparabilidade ambiental e a independência espacial das amostras devem ser avaliadas antes de inferências mais amplas. Os scripts foram revisados sintaticamente, mas ainda requerem testes de execução no Earth Engine.
 
