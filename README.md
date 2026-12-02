@@ -1,5 +1,5 @@
-# Aprendendo com o pixel
-### Trajetórias de recuperação da vegetação na Caatinga
+# Trajetórias de recuperação da vegetação na Caatinga
+### Aprendendo com o pixel
 
 > Como distinguir sinais de recuperação da vegetação das oscilações naturais da paisagem semiárida?
 
