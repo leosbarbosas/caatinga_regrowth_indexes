@@ -1,7 +1,7 @@
 # Trajetórias de recuperação da vegetação na Caatinga
 ### Aprendendo com o pixel
 
-> Como distinguir sinais de recuperação da vegetação das oscilações naturais da paisagem semiárida?
+> Como distinguir sinais de recuperação da vegetação das oscilações naturais da paisagem na Caatinga?
 
 Este projeto explora o potencial do sensoriamento remoto para compreender trajetórias de recuperação da vegetação na Caatinga. A proposta combina o histórico de uso e cobertura da terra com imagens de satélite, referências locais e informações de precipitação, buscando identificar indicadores que possam subsidiar o aprimoramento de estratégias de monitoramento.
 
