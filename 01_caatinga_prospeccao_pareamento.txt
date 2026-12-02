@@ -16,7 +16,7 @@
 // ============================================================
 
 var mod = require(
-  'users/leosbarbosas/wri:caatinga_base_mapbiomas'
+  'users/leosbarbosas/wri:00_caatinga_base_mapbiomas'
 );
 
 // Desenhe/importe geometry. Os buffers devem caber integralmente no ROI e bioma.
