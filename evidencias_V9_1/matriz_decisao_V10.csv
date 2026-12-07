@@ -1,0 +1,55 @@
+indicador,formacao,separabilidade,transformacao_sd_controles,n_transformacao,decisao,justificativa
+NDVI,floresta,1.272164211918278,0.5499513683790289,21,Núcleo,Referência de verdor e comparação; excelente condição florestal
+NDVI,savana,0.6175409379773802,0.2374647571394177,31,Núcleo,Referência de verdor e comparação; excelente condição florestal
+NDVI,herbaceo_arbustiva,0.06934783553688105,0.011322288858762,30,Núcleo,Referência de verdor e comparação; excelente condição florestal
+EVI,floresta,0.9482391427901772,0.3273326064818292,21,Núcleo,Fenologia e comparabilidade; não presumir ganho sobre NDVI
+EVI,savana,0.22668734328564139,0.0422810476955523,31,Núcleo,Fenologia e comparabilidade; não presumir ganho sobre NDVI
+EVI,herbaceo_arbustiva,-0.0392572491856676,-0.0128553370836377,30,Núcleo,Fenologia e comparabilidade; não presumir ganho sobre NDVI
+NBR,floresta,1.2773173594785172,0.7810550633375656,21,Núcleo,"Transformação florestal; resposta NIR/SWIR, não biomassa lenhosa"
+NBR,savana,0.4547505202112889,0.0609357226204034,31,Núcleo,"Transformação florestal; resposta NIR/SWIR, não biomassa lenhosa"
+NBR,herbaceo_arbustiva,-0.00823709438797665,-0.1257285082211348,30,Núcleo,"Transformação florestal; resposta NIR/SWIR, não biomassa lenhosa"
+NBR2,floresta,1.2685850389323805,0.587858421466448,21,Núcleo,Transformação savânica/florestal e contraste SWIR
+NBR2,savana,0.8479786893456316,0.4022798654313482,31,Núcleo,Transformação savânica/florestal e contraste SWIR
+NBR2,herbaceo_arbustiva,0.32872700662019366,-0.0223464030439298,30,Núcleo,Transformação savânica/florestal e contraste SWIR
+VH,floresta,1.0773080727562965,0.258045842960358,51,Núcleo,Condição nas três formações; transformação F/S
+VH,savana,1.3165627840785747,0.2412674339831546,52,Núcleo,Condição nas três formações; transformação F/S
+VH,herbaceo_arbustiva,1.179234099995217,-0.157872374875245,52,Núcleo,Condição nas três formações; transformação F/S
+VV,floresta,1.1681905302886515,0.2078435827152583,51,Núcleo,"Condição nas três; resposta de superfície, umidade e geometria"
+VV,savana,1.2242951399322846,0.1170852177611854,52,Núcleo,"Condição nas três; resposta de superfície, umidade e geometria"
+VV,herbaceo_arbustiva,1.1262914074294477,-0.0493757876043436,52,Núcleo,"Condição nas três; resposta de superfície, umidade e geometria"
+RVI,floresta,0.4465034041933607,0.30585898666241,51,Núcleo,"Trajetória savânica; derivado de VV/VH, não independente"
+RVI,savana,0.9559137514546532,0.295788804877106,52,Núcleo,"Trajetória savânica; derivado de VV/VH, não independente"
+RVI,herbaceo_arbustiva,0.4386108747858596,-0.1867318520005992,52,Núcleo,"Trajetória savânica; derivado de VV/VH, não independente"
+BSI,floresta,-1.234465734667112,-0.6496822558081239,21,Complementar,Exposição espectral; redundante com NDMI
+BSI,savana,-0.35568553555276705,0.008119799215006,31,Complementar,Exposição espectral; redundante com NDMI
+BSI,herbaceo_arbustiva,0.10791542126574896,0.1107569503251949,30,Complementar,Exposição espectral; redundante com NDMI
+NDMI,floresta,1.2758898067829998,0.6341254842708961,21,Complementar,Resposta associada à água; transformação florestal
+NDMI,savana,0.273317080152216,-0.0346192310150041,31,Complementar,Resposta associada à água; transformação florestal
+NDMI,herbaceo_arbustiva,-0.1317698570297774,-0.1903169672789633,30,Complementar,Resposta associada à água; transformação florestal
+NDRE,floresta,1.189327867190715,0.3536626711648047,21,Complementar,Red-edge/pigmentos; ganho incremental pequeno
+NDRE,savana,0.6631923926782332,0.3177289823317824,31,Complementar,Red-edge/pigmentos; ganho incremental pequeno
+NDRE,herbaceo_arbustiva,0.02342096944102295,-0.0744569874983797,30,Complementar,Red-edge/pigmentos; ganho incremental pequeno
+PSRI,floresta,-1.199850012024719,-0.5662581358015856,21,Complementar,"Senescência espectral; DP discriminante, trajetória espacial incerta"
+PSRI,savana,-0.605233105812303,-0.2347168744307919,31,Complementar,"Senescência espectral; DP discriminante, trajetória espacial incerta"
+PSRI,herbaceo_arbustiva,-0.06887698217172795,0.0018460299773885,30,Complementar,"Senescência espectral; DP discriminante, trajetória espacial incerta"
+SAVI,floresta,1.009194670752326,0.3457918907585319,21,Complementar,Comparação de índices com ajuste de solo
+SAVI,savana,0.2733171044637136,0.0656445448232074,31,Complementar,Comparação de índices com ajuste de solo
+SAVI,herbaceo_arbustiva,-0.0186462146395229,0.0307235732442678,30,Complementar,Comparação de índices com ajuste de solo
+EVI2,floresta,0.971378493762306,0.3666515425210954,21,Retirado do padrão,Redundância e parcimônia; exclusão da extração padrão
+EVI2,savana,0.23801305703732784,0.0480498331399682,31,Retirado do padrão,Redundância e parcimônia; exclusão da extração padrão
+EVI2,herbaceo_arbustiva,-0.02670982851178345,-0.0258179136987471,30,Retirado do padrão,Redundância e parcimônia; exclusão da extração padrão
+MSAVI,floresta,0.9543363221810016,0.3487378656472507,21,Retirado do padrão,Redundância e parcimônia; exclusão da extração padrão
+MSAVI,savana,0.21377032093472315,0.0275834113621995,31,Retirado do padrão,Redundância e parcimônia; exclusão da extração padrão
+MSAVI,herbaceo_arbustiva,-0.0390985023793299,-0.0376912253713687,30,Retirado do padrão,Redundância e parcimônia; exclusão da extração padrão
+NIRv,floresta,0.8597141978454018,0.3160597644863318,21,Retirado do padrão,Ganho não demonstrado no desenho atual
+NIRv,savana,0.1461428303316878,-0.0062683659469541,31,Retirado do padrão,Ganho não demonstrado no desenho atual
+NIRv,herbaceo_arbustiva,-0.05896833876692045,-0.0531185297754164,30,Retirado do padrão,Ganho não demonstrado no desenho atual
+MTCI,floresta,0.9112054826779752,0.3345619429206533,21,Retirado do padrão,Ganho não demonstrado; máscara específica
+MTCI,savana,0.3656622613736202,0.0915276037602745,31,Retirado do padrão,Ganho não demonstrado; máscara específica
+MTCI,herbaceo_arbustiva,0.00257850773558685,-0.1252276599220723,30,Retirado do padrão,Ganho não demonstrado; máscara específica
+VH_VV_ratio,floresta,0.4153820067490411,0.2555344180711334,51,Retirado do padrão,Ligação matemática com RVI
+VH_VV_ratio,savana,0.9414400225642183,0.2536919905497858,52,Retirado do padrão,Ligação matemática com RVI
+VH_VV_ratio,herbaceo_arbustiva,0.3878193113342791,-0.2084089297334026,52,Retirado do padrão,Ligação matemática com RVI
+VH_minus_VV,floresta,0.4720492830108727,0.3599856260902052,51,Retirado do padrão,Ligação matemática com razão VH/VV
+VH_minus_VV,savana,1.0111560342261656,0.2208897813412209,52,Retirado do padrão,Ligação matemática com razão VH/VV
+VH_minus_VV,herbaceo_arbustiva,0.4580958499823172,-0.1766549903962552,52,Retirado do padrão,Ligação matemática com razão VH/VV
