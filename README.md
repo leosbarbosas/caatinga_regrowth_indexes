@@ -1,8 +1,8 @@
-# Aprendendo com o pixel — Caatinga
+# Aprendendo com o pixel: captando sinais vitais de recuperação da Caatinga
 
-**V10 · Atlas científico de sinais remotos da regeneração da vegetação**
+**Atlas de indicadores de sensoriamento remoto para monitoramento da regeneração da vegetação**
 
-O objetivo é identificar quais sinais remotos distinguem coberturas e quais acompanham sua transformação, em cada formação vegetal. A seleção final decorre do diagnóstico e dos testes de robustez, não de uma pontuação de sucesso ecológico.
+O objetivo é identificar quais sinais remotos, sobretudo a partir de imagens orbitais gratuitas, de fácil acesso e ampla disponibilidade, são capazes de distinguir de coberturas de referência e quais acompanham sua transformação, em cada formação vegetal. A seleção final decorre do diagnóstico e dos testes de robustez, não de uma pontuação de sucesso ecológico.
 
 ## 1. Como construímos a comparação?
 
