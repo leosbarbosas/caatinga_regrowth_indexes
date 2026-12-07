@@ -10,7 +10,7 @@
 # separadamente; nunca sao extrapolados para meses/anos nao observados.
 library(tidyverse)
 a <- commandArgs(TRUE)
-entrada <- if(length(a)) a[1] else 'dados'
+entrada <- if(length(a)) a[1] else 'R/dados'
 saida <- if(length(a)>1) a[2] else 'resultados_atlas'
 Q <- 0.70; MINPIX <- 10; MINMESES <- 36; MINANO <- 9; MINREF <- 2
 ANO_DETECCAO <- 2021; INICIO_OPT <- 2019; QUEBRA <- 2023
@@ -28,11 +28,11 @@ qt <- function(x,p) if(any(is.finite(x))) unname(quantile(x[is.finite(x)],p)) el
 sdv <- function(x) if(sum(is.finite(x))>1) sd(x[is.finite(x)]) else NA_real_
 files <- list.files(entrada,pattern='\\.csv$',full.names=TRUE)
 readset <- function(f,k) {
- if(!length(f)) return(NULL)
- x <- map_dfr(f,~read_csv(.x,show_col_types=FALSE,na=c('','NA','NaN','-9999'),guess_max=10000,col_types=if('date' %in% k) cols(date=col_character(),.default=col_guess()) else cols(.default=col_guess())))
- if(!all(k %in% names(x))) stop('Chaves ausentes: ',paste(f,collapse=', '))
- if(anyNA(x[k]) || anyDuplicated(x[k])) stop('Chaves ausentes/duplicadas: ',paste(f,collapse=', '),' — retire exportacoes sobrepostas.')
- x
+  if(!length(f)) return(NULL)
+  x <- map_dfr(f,~read_csv(.x,show_col_types=FALSE,na=c('','NA','NaN','-9999'),guess_max=10000,col_types=if('date' %in% k) cols(date=col_character(),.default=col_guess()) else cols(.default=col_guess())))
+  if(!all(k %in% names(x))) stop('Chaves ausentes: ',paste(f,collapse=', '))
+  if(anyNA(x[k]) || anyDuplicated(x[k])) stop('Chaves ausentes/duplicadas: ',paste(f,collapse=', '),' — retire exportacoes sobrepostas.')
+  x
 }
 k <- c('grupo_id','unidade_id','date'); ka <- c('grupo_id','unidade_id','year')
 findf <- function(p) files[grepl(p,basename(files))]
@@ -44,15 +44,15 @@ expected<-format(seq(as.Date('2017-01-01'),as.Date('2026-11-01'),by='month'),'%Y
 cf <- character() # V10 ja contem complementos
 c <- readset(cf,k)
 if(!is.null(c)) {
- if(nrow(anti_join(c,b,by=k))) stop('Complementos com chaves fora do banco mensal')
- b <- left_join(b,select(c,all_of(k),any_of(setdiff(names(c),names(b)))),by=k)
+  if(nrow(anti_join(c,b,by=k))) stop('Complementos com chaves fora do banco mensal')
+  b <- left_join(b,select(c,all_of(k),any_of(setdiff(names(c),names(b)))),by=k)
 }
 for(i in c('NDVI','EVI','EVI2','SAVI','MSAVI','NDMI','NBR','NBR2','NDRE','NIRv','BSI','PSRI','MTCI','VH','VV','VH_VV_ratio','VH_minus_VV','RVI')) {
- p<-paste0(i,c('_p10','_p50','_p90','_count'))
- if(all(p %in% names(b))) {
-  for(j in p[1:3]) b[[j]] <- ifelse(b[[p[4]]]>=MINPIX,b[[j]],NA_real_)
-  b[[paste0(i,'_amplitude_espacial')]] <- b[[p[3]]]-b[[p[1]]]
- }
+  p<-paste0(i,c('_p10','_p50','_p90','_count'))
+  if(all(p %in% names(b))) {
+    for(j in p[1:3]) b[[j]] <- ifelse(b[[p[4]]]>=MINPIX,b[[j]],NA_real_)
+    b[[paste0(i,'_amplitude_espacial')]] <- b[[p[3]]]-b[[p[1]]]
+  }
 }
 meta <- b |> distinct(grupo_id,unidade_id,unidade_tipo,formacao_focal,ano_inicio_vs,local_id,longitude,latitude,altitude_m,declividade_graus,chuva_media_anual_mm,pureza_focal) |> mutate(tipo=recode(unidade_tipo,focal_recuperacao='Focal',controle_pasto='Pastagem',controle_vegetacao='Vegetacao'),tipo=factor(tipo,levels=names(cores)),formacao=recode(formacao_focal,floresta='Florestal',savana='Savanica',herbaceo_arbustiva='Herb.-arb.'))
 if(anyDuplicated(meta[c('grupo_id','unidade_id')])) stop('Metadados inconsistentes')
@@ -79,13 +79,13 @@ for(i in seq_len(nrow(dic))){q<-paste0('valid_',dic$familia[i],if(grepl('spatial
 write(dic,'00_dicionario')
 # Agregacao por indicador para limitar pico de RAM; mesma regra de referencias.
 g <- map_dfr(seq_len(nrow(dic)),function(i){di<-dic[i,]; q<-if(di$sensor=='SAR') b$frac_valida_s1_mean else b$frac_valida_s2_mean; qname<-paste0('valid_',di$familia,if(grepl('spatial_sd',di$coluna))'_spatial_sd' else '', '_mean');if(qname%in%names(b))q<-b[[qname]]
- b |> transmute(grupo_id,unidade_id,tipo,formacao,ano_inicio_vs,date,year,month,tempo,idade,rain,valor=if(di$indicador=='-BSI')-.data[[di$coluna]] else .data[[di$coluna]],qual=q) |> filter(is.finite(valor),qual>=Q) |> group_by(grupo_id,formacao,ano_inicio_vs,date,year,month,tempo,idade,tipo) |> summarise(valor=mean(valor),rain=av(rain),n_ref=n_distinct(unidade_id),.groups='drop') |> filter(tipo=='Focal'|n_ref>=MINREF) |> mutate(indicador=di$indicador,sensor=di$sensor,dimensao=di$dimensao)
+b |> transmute(grupo_id,unidade_id,tipo,formacao,ano_inicio_vs,date,year,month,tempo,idade,rain,valor=if(di$indicador=='-BSI')-.data[[di$coluna]] else .data[[di$coluna]],qual=q) |> filter(is.finite(valor),qual>=Q) |> group_by(grupo_id,formacao,ano_inicio_vs,date,year,month,tempo,idade,tipo) |> summarise(valor=mean(valor),rain=av(rain),n_ref=n_distinct(unidade_id),.groups='drop') |> filter(tipo=='Focal'|n_ref>=MINREF) |> mutate(indicador=di$indicador,sensor=di$sensor,dimensao=di$dimensao)
 })
 if(GRAVAR_LONGO) write(g,'02_grupo_mes')
 wide <- function(g,keys) {
- w<-g |> select(all_of(keys),tipo,valor,rain) |> pivot_wider(names_from=tipo,values_from=c(valor,rain))
- for(t in names(cores)) for(v in c('valor','rain')) {n<-paste(v,t,sep='_');if(!n %in% names(w)) w[[n]]<-NA_real_}
- w
+  w<-g |> select(all_of(keys),tipo,valor,rain) |> pivot_wider(names_from=tipo,values_from=c(valor,rain))
+  for(t in names(cores)) for(v in c('valor','rain')) {n<-paste(v,t,sep='_');if(!n %in% names(w)) w[[n]]<-NA_real_}
+  w
 }
 p <- wide(g,c('grupo_id','formacao','ano_inicio_vs','date','year','month','tempo','idade','indicador','sensor','dimensao')) |> mutate(dp=valor_Focal-valor_Pastagem,dv=valor_Focal-valor_Vegetacao,sep=valor_Vegetacao-valor_Pastagem,dist_p=abs(dp),dist_v=abs(dv))
 # Periodos comparaveis, sem exigir terceira categoria na separabilidade.
@@ -94,10 +94,10 @@ sep <- p19 |> group_by(formacao,grupo_id,indicador,dimensao) |> summarise(delta=
 write(sep,'03_separabilidade_grupo')
 ss <- sep |> group_by(formacao,indicador,dimensao) |> summarise(efeito=med(efeito),positivos=mean(delta>0),n=n(),.groups='drop');write(ss,'03_separabilidade_sintese')
 heat <- function(x,var,titulo,sub,nome,facet=FALSE) {
- x <- x |> filter(is.finite(.data[[var]])); if(!nrow(x)) return(invisible(NULL))
- z<-ggplot(x,aes(formacao,indicador,fill=.data[[var]]))+geom_tile(color='white')+geom_text(aes(label=sprintf('%.2f\n(n=%s)',.data[[var]],n)),size=3)+scale_fill_gradient2(low='#B47742',mid='white',high='#267D9B',midpoint=0)+labs(title=titulo,subtitle=sub,x=NULL,y=NULL,fill=NULL)
- if(facet) z<-z+facet_wrap(~condicao)
- save(z,nome,if(facet) 13 else 9,max(5,.32*n_distinct(x$indicador)+2))
+  x <- x |> filter(is.finite(.data[[var]])); if(!nrow(x)) return(invisible(NULL))
+  z<-ggplot(x,aes(formacao,indicador,fill=.data[[var]]))+geom_tile(color='white')+geom_text(aes(label=sprintf('%.2f\n(n=%s)',.data[[var]],n)),size=3)+scale_fill_gradient2(low='#B47742',mid='white',high='#267D9B',midpoint=0)+labs(title=titulo,subtitle=sub,x=NULL,y=NULL,fill=NULL)
+  if(facet) z<-z+facet_wrap(~condicao)
+  save(z,nome,if(facet) 13 else 9,max(5,.32*n_distinct(x$indicador)+2))
 }
 heat(ss,'efeito','Separabilidade das referencias','Vegetacao - pastagem / DP conjunto; mediana dos grupos, 2019+','A_separabilidade')
 # Chuva relativa ao proprio grupo, definida a partir da focal, nao do indice.
@@ -106,13 +106,13 @@ saz <- p19 |> left_join(clima,by=c('grupo_id','date')) |> filter(condicao %in% c
 write(saz,'04_separacao_sazonal');heat(saz,'positivos','Quando as referencias se diferenciam?','Fracao de grupos com vegetacao > pastagem; tercis locais da chuva','B_separacao_sazonal',TRUE)
 # Modelos por grupo/indicador. Mes fixo e chuva de ambas as categorias.
 fit <- function(z,y,r1,r2,minn=MINMESES) {
- z<-z |> filter(is.finite(.data[[y]]),is.finite(.data[[r1]]),is.finite(.data[[r2]]),.data[[r1]]>=0,.data[[r2]]>=0) |> mutate(a=log1p(.data[[r1]]),bb=log1p(.data[[r2]]))
- out<-tibble(n=nrow(z),beta=NA_real_,beta_sazonal=NA_real_,r2=NA_real_)
- if(nrow(z)<minn || n_distinct(z$year)<3 || n_distinct(z$month)<6) return(out)
- z$comum<-(z$a+z$bb)/2;z$dif<-z$a-z$bb
- vars<-c('tempo','factor(month)'); rv<-c('comum','dif');rv<-rv[vapply(z[rv],function(x) sdv(x)>1e-9,logical(1))]
- m0<-lm(reformulate(vars,y),z);m1<-lm(reformulate(c(vars,rv),y),z)
- out$beta<-unname(coef(m1)['tempo']);out$beta_sazonal<-unname(coef(m0)['tempo']);out$r2<-summary(m1)$r.squared;out
+  z<-z |> filter(is.finite(.data[[y]]),is.finite(.data[[r1]]),is.finite(.data[[r2]]),.data[[r1]]>=0,.data[[r2]]>=0) |> mutate(a=log1p(.data[[r1]]),bb=log1p(.data[[r2]]))
+  out<-tibble(n=nrow(z),beta=NA_real_,beta_sazonal=NA_real_,r2=NA_real_)
+  if(nrow(z)<minn || n_distinct(z$year)<3 || n_distinct(z$month)<6) return(out)
+  z$comum<-(z$a+z$bb)/2;z$dif<-z$a-z$bb
+  vars<-c('tempo','factor(month)'); rv<-c('comum','dif');rv<-rv[vapply(z[rv],function(x) sdv(x)>1e-9,logical(1))]
+  m0<-lm(reformulate(vars,y),z);m1<-lm(reformulate(c(vars,rv),y),z)
+  out$beta<-unname(coef(m1)['tempo']);out$beta_sazonal<-unname(coef(m0)['tempo']);out$r2<-summary(m1)$r.squared;out
 }
 # O radar inclui 2017; comparacao principal comum usa 2019+.
 modelos <- p19 |> group_by(grupo_id,formacao,ano_inicio_vs,indicador,dimensao) |> group_modify(~bind_rows(fit(.x,'dp','rain_Focal','rain_Pastagem') |> mutate(contraste='F-P'),fit(.x,'dv','rain_Focal','rain_Vegetacao') |> mutate(contraste='F-V'),fit(.x,'dist_p','rain_Focal','rain_Pastagem') |> mutate(contraste='Dist P'),fit(.x,'dist_v','rain_Focal','rain_Vegetacao') |> mutate(contraste='Dist V'))) |> ungroup()
@@ -124,17 +124,17 @@ heat(mt |> filter(contraste=='F-P'),'positivos','Consistencia das tendencias aju
 cv <- modelos |> filter(contraste %in% c('Dist P','Dist V')) |> select(grupo_id,formacao,indicador,contraste,beta) |> pivot_wider(names_from=contraste,values_from=beta) |> mutate(afastamento=`Dist P`,aproximacao=-`Dist V`,quadrante=case_when(!is.finite(afastamento)|!is.finite(aproximacao)~NA_character_,afastamento>0 & aproximacao>0~'Afasta P / aproxima V',afastamento<0 & aproximacao<0~'Aproxima P / afasta V',afastamento>0 & aproximacao<0~'Afasta ambas',afastamento<0 & aproximacao>0~'Aproxima ambas',TRUE~'Limite zero'))
 write(cv,'06_convergencia')
 if(any(is.finite(cv$afastamento)&is.finite(cv$aproximacao))) {
- save(ggplot(filter(cv,indicador %in% core),aes(afastamento,aproximacao,color=formacao))+geom_hline(yintercept=0,linetype=2)+geom_vline(xintercept=0,linetype=2)+geom_point(alpha=.7)+facet_wrap(~indicador,scales='free',ncol=3)+labs(title='Afastar da pastagem e aproximar da vegetacao sao processos distintos',x='Tendencia da distancia absoluta ao pasto / ano',y='- tendencia da distancia absoluta a vegetacao / ano',color='Formacao'),'D_convergencia',13,9)
- cq<-cv |> filter(!is.na(quadrante),indicador %in% core) |> count(formacao,indicador,quadrante) |> group_by(formacao,indicador) |> mutate(prop=n/sum(n)) |> ungroup()
- save(ggplot(cq,aes(indicador,prop,fill=quadrante))+geom_col()+facet_wrap(~formacao)+coord_flip()+scale_y_continuous(labels=scales::percent)+labs(title='Familias de trajetorias relativas',x=NULL,y='Fracao dos grupos elegiveis',fill=NULL),'D2_quadrantes',12,7)
+  save(ggplot(filter(cv,indicador %in% core),aes(afastamento,aproximacao,color=formacao))+geom_hline(yintercept=0,linetype=2)+geom_vline(xintercept=0,linetype=2)+geom_point(alpha=.7)+facet_wrap(~indicador,scales='free',ncol=3)+labs(title='Afastar da pastagem e aproximar da vegetacao sao processos distintos',x='Tendencia da distancia absoluta ao pasto / ano',y='- tendencia da distancia absoluta a vegetacao / ano',color='Formacao'),'D_convergencia',13,9)
+  cq<-cv |> filter(!is.na(quadrante),indicador %in% core) |> count(formacao,indicador,quadrante) |> group_by(formacao,indicador) |> mutate(prop=n/sum(n)) |> ungroup()
+  save(ggplot(cq,aes(indicador,prop,fill=quadrante))+geom_col()+facet_wrap(~formacao)+coord_flip()+scale_y_continuous(labels=scales::percent)+labs(title='Familias de trajetorias relativas',x=NULL,y='Fracao dos grupos elegiveis',fill=NULL),'D2_quadrantes',12,7)
 }
 # Envelopes anuais: somente meses com tres categorias, peso igual entre grupos.
 tr <- p |> filter(year<=2025,is.finite(valor_Focal),is.finite(valor_Pastagem),is.finite(valor_Vegetacao)) |> select(grupo_id,formacao,ano_inicio_vs,year,idade,indicador,starts_with('valor_')) |> pivot_longer(starts_with('valor_'),names_to='tipo',names_prefix='valor_',values_to='valor') |> group_by(grupo_id,formacao,ano_inicio_vs,year,idade,indicador,tipo) |> summarise(n=n(),media=mean(valor),p10=qt(valor,.1),p50=qt(valor,.5),p90=qt(valor,.9),amplitude=p90-p10,.groups='drop') |> filter(n>=MINANO)
 write(tr,'07_fenologia_anual')
 env <- function(x,tempo,metrica,nome,titulo) {
- e <- x |> group_by(formacao,indicador,tipo,.data[[tempo]]) |> summarise(n=n_distinct(grupo_id),m=med(.data[[metrica]]),lo=qt(.data[[metrica]],.25),hi=qt(.data[[metrica]],.75),.groups='drop')
- write(e,nome);e<-e |> filter(n>=3,indicador %in% core)
- if(nrow(e)) save(ggplot(e,aes(.data[[tempo]],m,color=tipo,fill=tipo,group=tipo))+geom_ribbon(aes(ymin=lo,ymax=hi),alpha=.12,color=NA)+geom_line()+geom_point(size=1)+facet_grid(indicador~formacao,scales='free_y')+scale_color_manual(values=cores)+scale_fill_manual(values=cores)+labs(title=titulo,subtitle='Mediana e P25-P75; minimo 3 grupos por ponto (n na tabela)',x=if(tempo=='idade')'Anos relativos a deteccao' else tempo,y=metrica,color=NULL,fill=NULL),nome,12,13)
+  e <- x |> group_by(formacao,indicador,tipo,.data[[tempo]]) |> summarise(n=n_distinct(grupo_id),m=med(.data[[metrica]]),lo=qt(.data[[metrica]],.25),hi=qt(.data[[metrica]],.75),.groups='drop')
+  write(e,nome);e<-e |> filter(n>=3,indicador %in% core)
+  if(nrow(e)) save(ggplot(e,aes(.data[[tempo]],m,color=tipo,fill=tipo,group=tipo))+geom_ribbon(aes(ymin=lo,ymax=hi),alpha=.12,color=NA)+geom_line()+geom_point(size=1)+facet_grid(indicador~formacao,scales='free_y')+scale_color_manual(values=cores)+scale_fill_manual(values=cores)+labs(title=titulo,subtitle='Mediana e P25-P75; minimo 3 grupos por ponto (n na tabela)',x=if(tempo=='idade')'Anos relativos a deteccao' else tempo,y=metrica,color=NULL,fill=NULL),nome,12,13)
 }
 env(tr,'idade','media','E_envelope_idade','Trajetorias por anos relativos a deteccao (nao idade ecologica)')
 env(filter(tr,ano_inicio_vs==ANO_DETECCAO),'year','media','E2_deteccao_2021','Deteccao 2021: antes e depois da transicao cartografica')
@@ -145,8 +145,8 @@ save(ggplot(fen,aes(tipo,p50,color=tipo))+geom_linerange(aes(ymin=p10,ymax=p90),
 # Duracao relativa: limiar fixo local, referencia reunida no periodo 2019+.
 evi <- p19 |> filter(indicador=='EVI',is.finite(valor_Focal),is.finite(valor_Pastagem),is.finite(valor_Vegetacao))
 if(nrow(evi)) {
- dur<-evi |> group_by(grupo_id) |> mutate(limiar=(qt(c(valor_Pastagem,valor_Vegetacao),.1)+qt(c(valor_Pastagem,valor_Vegetacao),.9))/2) |> ungroup() |> pivot_longer(starts_with('valor_'),names_to='tipo',names_prefix='valor_',values_to='valor') |> group_by(grupo_id,formacao,year,tipo) |> summarise(n=n(),prop=mean(valor>limiar),.groups='drop') |> filter(n>=MINANO)
- write(dur,'09_duracao_verde');save(ggplot(dur,aes(tipo,prop,fill=tipo))+geom_boxplot(outlier.alpha=.2)+facet_wrap(~formacao)+scale_fill_manual(values=cores)+scale_y_continuous(labels=scales::percent)+labs(title='Duracao relativa da atividade vegetativa',subtitle='Proporcao de meses observados acima de limiar local; nao dias de periodo verde',x=NULL,y=NULL,fill=NULL),'F3_duracao')
+  dur<-evi |> group_by(grupo_id) |> mutate(limiar=(qt(c(valor_Pastagem,valor_Vegetacao),.1)+qt(c(valor_Pastagem,valor_Vegetacao),.9))/2) |> ungroup() |> pivot_longer(starts_with('valor_'),names_to='tipo',names_prefix='valor_',values_to='valor') |> group_by(grupo_id,formacao,year,tipo) |> summarise(n=n(),prop=mean(valor>limiar),.groups='drop') |> filter(n>=MINANO)
+  write(dur,'09_duracao_verde');save(ggplot(dur,aes(tipo,prop,fill=tipo))+geom_boxplot(outlier.alpha=.2)+facet_wrap(~formacao)+scale_fill_manual(values=cores)+scale_y_continuous(labels=scales::percent)+labs(title='Duracao relativa da atividade vegetativa',subtitle='Proporcao de meses observados acima de limiar local; nao dias de periodo verde',x=NULL,y=NULL,fill=NULL),'F3_duracao')
 }
 # Desaceleracao exploratoria: dois periodos fixos; nao estima ponto de quebra.
 est <- p19 |> filter(ano_inicio_vs==ANO_DETECCAO,indicador %in% core) |> mutate(periodo=if_else(year<QUEBRA,'2019-2022','2023-2025')) |> group_by(grupo_id,formacao,indicador,periodo) |> group_modify(~fit(.x,'dp','rain_Focal','rain_Pastagem',18)) |> ungroup();write(est,'10_desaceleracao')
@@ -155,9 +155,9 @@ if(any(is.finite(est$beta))) save(ggplot(filter(est,is.finite(beta)),aes(periodo
 amb <- modelos |> filter(contraste=='F-P',indicador %in% core,is.finite(beta)) |> left_join(foc |> select(grupo_id,latitude,longitude,altitude_m,chuva_media_anual_mm,declividade_graus,pureza_focal),by='grupo_id')
 write(amb,'11_ambiente')
 if(nrow(amb)) {
- save(ggplot(filter(amb,indicador=='VH'),aes(longitude,latitude,color=beta))+geom_point(size=2.8)+coord_equal()+facet_wrap(~formacao)+scale_color_gradient2(low='#B47742',mid='grey90',high='#267D9B')+labs(title='Distribuicao espacial das tendencias VH',subtitle='Coordenadas das focais; sem limite do bioma',color='dB/ano'),'H_mapa_VH',12,6)
- am <- amb |> pivot_longer(c(latitude,altitude_m,chuva_media_anual_mm,declividade_graus,pureza_focal),names_to='contexto',values_to='x')
- save(ggplot(filter(am,indicador %in% c('EVI','VH','NBR2')),aes(x,beta,color=formacao))+geom_point(alpha=.6)+geom_smooth(method='lm',se=FALSE,linewidth=.7)+facet_grid(indicador~contexto,scales='free')+labs(title='Contexto ambiental e tendencias',subtitle='Associacoes bivariadas exploratorias; nao efeitos causais',x=NULL,y='Tendencia / ano',color=NULL),'H2_contexto',15,9)
+  save(ggplot(filter(amb,indicador=='VH'),aes(longitude,latitude,color=beta))+geom_point(size=2.8)+coord_equal()+facet_wrap(~formacao)+scale_color_gradient2(low='#B47742',mid='grey90',high='#267D9B')+labs(title='Distribuicao espacial das tendencias VH',subtitle='Coordenadas das focais; sem limite do bioma',color='dB/ano'),'H_mapa_VH',12,6)
+  am <- amb |> pivot_longer(c(latitude,altitude_m,chuva_media_anual_mm,declividade_graus,pureza_focal),names_to='contexto',values_to='x')
+  save(ggplot(filter(am,indicador %in% c('EVI','VH','NBR2')),aes(x,beta,color=formacao))+geom_point(alpha=.6)+geom_smooth(method='lm',se=FALSE,linewidth=.7)+facet_grid(indicador~contexto,scales='free')+labs(title='Contexto ambiental e tendencias',subtitle='Associacoes bivariadas exploratorias; nao efeitos causais',x=NULL,y='Tendencia / ano',color=NULL),'H2_contexto',15,9)
 }
 # Resposta a chuva: bins locais e curvas observadas, nao efeito causal.
 cr <- g |> filter(indicador %in% core,is.finite(rain),rain>=0,year>=2019,year<=2025) |> group_by(grupo_id,indicador,tipo) |> mutate(bin=cut(rain,breaks=c(-Inf,25,50,100,200,Inf),labels=c('0-25','25-50','50-100','100-200','>200'))) |> group_by(grupo_id,formacao,indicador,tipo,bin) |> summarise(v=mean(valor),.groups='drop') |> group_by(formacao,indicador,tipo,bin) |> summarise(v=med(v),n=n(),.groups='drop');write(cr,'12_resposta_chuva')
@@ -169,49 +169,49 @@ if(nrow(co)) save(ggplot(co,aes(i,j,fill=r))+geom_tile(color='white')+geom_text(
 # Complementos independentes: nunca repetir um ano PALSAR em 12 meses.
 # Comparacao pareada e envelopes em sua frequencia original; 1 periodo = fotografia.
 extra <- function(files,keys,prefix,valid,vars,periodo) {
- x<-readset(files,keys);if(is.null(x)) {message(prefix,': sem arquivos');return(NULL)}
- if(nrow(anti_join(x,meta,by=c('grupo_id','unidade_id')))) stop(prefix,': unidades fora da campanha')
- x<-x |> select(-any_of(setdiff(names(meta),c('grupo_id','unidade_id')))) |> left_join(meta,by=c('grupo_id','unidade_id'))
- vars<-intersect(vars,names(x));if(!length(vars)) return(NULL)
- x<-x |> mutate(periodo=as.character(.data[[periodo]]))
- write(x |> group_by(formacao,tipo,periodo) |> summarise(n=n(),validos=sum(.data[[valid]]>=Q,na.rm=TRUE),.groups='drop'),paste0(prefix,'_qualidade'))
- z<-x |> filter(.data[[valid]]>=Q) |> select(grupo_id,unidade_id,formacao,tipo,periodo,all_of(vars)) |> pivot_longer(all_of(vars),names_to='indicador',values_to='valor') |> filter(is.finite(valor)) |> group_by(grupo_id,formacao,tipo,periodo,indicador) |> summarise(valor=mean(valor),n_ref=n_distinct(unidade_id),.groups='drop') |> filter(tipo=='Focal'|n_ref>=MINREF)
- write(z,paste0(prefix,'_grupo_periodo'))
- if(!nrow(z)) return(NULL)
- w<-z |> select(-n_ref) |> pivot_wider(names_from=tipo,values_from=valor)
- for(t in names(cores)) if(!t %in% names(w)) w[[t]]<-NA_real_
- w<-w |> mutate(dp=Focal-Pastagem,dv=Focal-Vegetacao,sep=Vegetacao-Pastagem)
- write(w,paste0(prefix,'_contrastes'))
- e<-w |> group_by(formacao,indicador,grupo_id) |> summarise(delta=av(sep),escala=sdv(c(Pastagem[is.finite(sep)],Vegetacao[is.finite(sep)])),.groups='drop') |> filter(is.finite(delta)) |> mutate(efeito=if_else(escala>0,delta/escala,NA_real_)) |> group_by(formacao,indicador) |> summarise(efeito=med(efeito),positivos=mean(delta>0),n=n(),.groups='drop')
- write(e,paste0(prefix,'_separabilidade'))
- if('date_end' %in% names(x)) write(x |> distinct(periodo,date_end),paste0(prefix,'_intervalos'))
- heat(e,'positivos',paste(prefix,'— separabilidade das referencias'),'Fracao dos grupos com vegetacao > pastagem; periodos disponiveis',paste0(prefix,'_separabilidade'))
- nperiod<-n_distinct(z$periodo)
- if(nperiod==1) {
-  save(ggplot(z,aes(tipo,valor,fill=tipo))+geom_boxplot(outlier.alpha=.25)+facet_grid(indicador~formacao,scales='free_y')+scale_fill_manual(values=cores)+labs(title=paste(prefix,'— fotografia de',unique(z$periodo)),subtitle='Um periodo de diagnostico: nao demonstra tendencia',x=NULL,y=NULL,fill=NULL)+theme(axis.text.x=element_text(angle=30,hjust=1)),paste0(prefix,'_fotografia'),12,max(6,2.1*n_distinct(z$indicador)))
- } else {
-  e<-z |> group_by(formacao,indicador,tipo,periodo) |> summarise(m=med(valor),lo=qt(valor,.25),hi=qt(valor,.75),n=n_distinct(grupo_id),.groups='drop') |> filter(n>=3)
-  write(e,paste0(prefix,'_envelope'))
-  if(nrow(e)) {
-   e$periodo_num <- if(periodo=='year') as.numeric(e$periodo) else as.numeric(as.Date(e$periodo))
-   zplot<-ggplot(e,aes(periodo_num,m,color=tipo,fill=tipo,group=tipo))+geom_ribbon(aes(ymin=lo,ymax=hi),alpha=.15,color=NA)+geom_line()+geom_point(size=1)+facet_grid(indicador~formacao,scales='free_y')+scale_color_manual(values=cores)+scale_fill_manual(values=cores)+labs(title=paste(prefix,'— trajetorias observadas'),subtitle='Mediana e P25-P75; frequencia original, minimo 3 grupos',x=NULL,y=NULL,color=NULL,fill=NULL)
-   if(periodo!='year') zplot<-zplot+scale_x_continuous(labels=function(v) format(as.Date(v,origin='1970-01-01'),'%Y-%m'))
-   save(zplot,paste0(prefix,'_trajetorias'),12,max(6,2.1*n_distinct(z$indicador)))
+  x<-readset(files,keys);if(is.null(x)) {message(prefix,': sem arquivos');return(NULL)}
+  if(nrow(anti_join(x,meta,by=c('grupo_id','unidade_id')))) stop(prefix,': unidades fora da campanha')
+  x<-x |> select(-any_of(setdiff(names(meta),c('grupo_id','unidade_id')))) |> left_join(meta,by=c('grupo_id','unidade_id'))
+  vars<-intersect(vars,names(x));if(!length(vars)) return(NULL)
+  x<-x |> mutate(periodo=as.character(.data[[periodo]]))
+  write(x |> group_by(formacao,tipo,periodo) |> summarise(n=n(),validos=sum(.data[[valid]]>=Q,na.rm=TRUE),.groups='drop'),paste0(prefix,'_qualidade'))
+  z<-x |> filter(.data[[valid]]>=Q) |> select(grupo_id,unidade_id,formacao,tipo,periodo,all_of(vars)) |> pivot_longer(all_of(vars),names_to='indicador',values_to='valor') |> filter(is.finite(valor)) |> group_by(grupo_id,formacao,tipo,periodo,indicador) |> summarise(valor=mean(valor),n_ref=n_distinct(unidade_id),.groups='drop') |> filter(tipo=='Focal'|n_ref>=MINREF)
+  write(z,paste0(prefix,'_grupo_periodo'))
+  if(!nrow(z)) return(NULL)
+  w<-z |> select(-n_ref) |> pivot_wider(names_from=tipo,values_from=valor)
+  for(t in names(cores)) if(!t %in% names(w)) w[[t]]<-NA_real_
+  w<-w |> mutate(dp=Focal-Pastagem,dv=Focal-Vegetacao,sep=Vegetacao-Pastagem)
+  write(w,paste0(prefix,'_contrastes'))
+  e<-w |> group_by(formacao,indicador,grupo_id) |> summarise(delta=av(sep),escala=sdv(c(Pastagem[is.finite(sep)],Vegetacao[is.finite(sep)])),.groups='drop') |> filter(is.finite(delta)) |> mutate(efeito=if_else(escala>0,delta/escala,NA_real_)) |> group_by(formacao,indicador) |> summarise(efeito=med(efeito),positivos=mean(delta>0),n=n(),.groups='drop')
+  write(e,paste0(prefix,'_separabilidade'))
+  if('date_end' %in% names(x)) write(x |> distinct(periodo,date_end),paste0(prefix,'_intervalos'))
+  heat(e,'positivos',paste(prefix,'— separabilidade das referencias'),'Fracao dos grupos com vegetacao > pastagem; periodos disponiveis',paste0(prefix,'_separabilidade'))
+  nperiod<-n_distinct(z$periodo)
+  if(nperiod==1) {
+    save(ggplot(z,aes(tipo,valor,fill=tipo))+geom_boxplot(outlier.alpha=.25)+facet_grid(indicador~formacao,scales='free_y')+scale_fill_manual(values=cores)+labs(title=paste(prefix,'— fotografia de',unique(z$periodo)),subtitle='Um periodo de diagnostico: nao demonstra tendencia',x=NULL,y=NULL,fill=NULL)+theme(axis.text.x=element_text(angle=30,hjust=1)),paste0(prefix,'_fotografia'),12,max(6,2.1*n_distinct(z$indicador)))
+  } else {
+    e<-z |> group_by(formacao,indicador,tipo,periodo) |> summarise(m=med(valor),lo=qt(valor,.25),hi=qt(valor,.75),n=n_distinct(grupo_id),.groups='drop') |> filter(n>=3)
+    write(e,paste0(prefix,'_envelope'))
+    if(nrow(e)) {
+      e$periodo_num <- if(periodo=='year') as.numeric(e$periodo) else as.numeric(as.Date(e$periodo))
+      zplot<-ggplot(e,aes(periodo_num,m,color=tipo,fill=tipo,group=tipo))+geom_ribbon(aes(ymin=lo,ymax=hi),alpha=.15,color=NA)+geom_line()+geom_point(size=1)+facet_grid(indicador~formacao,scales='free_y')+scale_color_manual(values=cores)+scale_fill_manual(values=cores)+labs(title=paste(prefix,'— trajetorias observadas'),subtitle='Mediana e P25-P75; frequencia original, minimo 3 grupos',x=NULL,y=NULL,color=NULL,fill=NULL)
+      if(periodo!='year') zplot<-zplot+scale_x_continuous(labels=function(v) format(as.Date(v,origin='1970-01-01'),'%Y-%m'))
+      save(zplot,paste0(prefix,'_trajetorias'),12,max(6,2.1*n_distinct(z$indicador)))
+    }
   }
- }
- invisible(list(raw=x,grupo=z,pares=w))
+  invisible(list(raw=x,grupo=z,pares=w))
 }
 # Complementos espaciais: diagnostico e serie completa passam pelo mesmo caminho.
 # Quando vierem no V6 completo, as colunas ja estao no banco mensal.
 spvars<-intersect(c('EVI_p10','EVI_p90','BSI_p90','EVI_amplitude_espacial','BSI_amplitude_espacial','VH_amplitude_espacial','EVI_spatial_sd_mean','BSI_spatial_sd_mean','PSRI_mean','MTCI_mean'),names(b))
 if(length(spvars)) {
- for(v in spvars) {qq<-if(grepl('^VH',v)) b$frac_valida_s1_mean else b$frac_valida_s2_mean;b[[v]]<-ifelse(qq>=Q,b[[v]],NA_real_)}
- s<-b |> select(grupo_id,formacao,tipo,date,all_of(spvars)) |> pivot_longer(all_of(spvars),names_to='indicador',values_to='valor') |> filter(is.finite(valor)) |> group_by(grupo_id,formacao,tipo,date,indicador) |> summarise(valor=mean(valor),.groups='drop')
- write(s,'14_espacial_grupo_mes')
- if(nrow(s)) {
-  if(n_distinct(s$date)==1) save(ggplot(s,aes(tipo,valor,fill=tipo))+geom_boxplot(outlier.alpha=.2)+facet_grid(indicador~formacao,scales='free_y')+scale_fill_manual(values=cores)+labs(title='Complementos espaciais: fotografia do diagnostico',subtitle=as.character(unique(s$date)),x=NULL,y=NULL,fill=NULL)+theme(axis.text.x=element_text(angle=30,hjust=1)),'K_espacial_diagnostico',12,18)
-  else {s2<-s |> mutate(year=as.integer(format(date,'%Y'))) |> group_by(grupo_id,formacao,tipo,year,indicador) |> summarise(n=n(),v=mean(valor),.groups='drop') |> filter(n>=MINANO) |> group_by(formacao,tipo,year,indicador) |> summarise(m=med(v),lo=qt(v,.25),hi=qt(v,.75),n=n(),.groups='drop') |> filter(n>=3);write(s2,'14_espacial_envelopes');if(nrow(s2)) save(ggplot(s2,aes(year,m,color=tipo,fill=tipo))+geom_ribbon(aes(ymin=lo,ymax=hi),alpha=.15,color=NA)+geom_line()+geom_point()+facet_grid(indicador~formacao,scales='free_y')+scale_color_manual(values=cores)+scale_fill_manual(values=cores)+labs(title='Evolucao da distribuicao espacial',subtitle='Medianas e intervalos interquartis; anos com suporte suficiente',x=NULL,y=NULL,color=NULL,fill=NULL),'K_espacial_trajetorias',12,18)}
- }
+  for(v in spvars) {qq<-if(grepl('^VH',v)) b$frac_valida_s1_mean else b$frac_valida_s2_mean;b[[v]]<-ifelse(qq>=Q,b[[v]],NA_real_)}
+  s<-b |> select(grupo_id,formacao,tipo,date,all_of(spvars)) |> pivot_longer(all_of(spvars),names_to='indicador',values_to='valor') |> filter(is.finite(valor)) |> group_by(grupo_id,formacao,tipo,date,indicador) |> summarise(valor=mean(valor),.groups='drop')
+  write(s,'14_espacial_grupo_mes')
+  if(nrow(s)) {
+    if(n_distinct(s$date)==1) save(ggplot(s,aes(tipo,valor,fill=tipo))+geom_boxplot(outlier.alpha=.2)+facet_grid(indicador~formacao,scales='free_y')+scale_fill_manual(values=cores)+labs(title='Complementos espaciais: fotografia do diagnostico',subtitle=as.character(unique(s$date)),x=NULL,y=NULL,fill=NULL)+theme(axis.text.x=element_text(angle=30,hjust=1)),'K_espacial_diagnostico',12,18)
+    else {s2<-s |> mutate(year=as.integer(format(date,'%Y'))) |> group_by(grupo_id,formacao,tipo,year,indicador) |> summarise(n=n(),v=mean(valor),.groups='drop') |> filter(n>=MINANO) |> group_by(formacao,tipo,year,indicador) |> summarise(m=med(v),lo=qt(v,.25),hi=qt(v,.75),n=n(),.groups='drop') |> filter(n>=3);write(s2,'14_espacial_envelopes');if(nrow(s2)) save(ggplot(s2,aes(year,m,color=tipo,fill=tipo))+geom_ribbon(aes(ymin=lo,ymax=hi),alpha=.15,color=NA)+geom_line()+geom_point()+facet_grid(indicador~formacao,scales='free_y')+scale_color_manual(values=cores)+scale_fill_manual(values=cores)+labs(title='Evolucao da distribuicao espacial',subtitle='Medianas e intervalos interquartis; anos com suporte suficiente',x=NULL,y=NULL,color=NULL,fill=NULL),'K_espacial_trajetorias',12,18)}
+  }
 }
 pf<-prefer('^caatinga_palsar_anual_.*atlas_v10.*\\.csv$','^$')
 df<-character() # Dynamic World retirado da V10
@@ -219,10 +219,10 @@ L<-extra(pf,ka,'L_PALSAR','L_valid_mean',c('L_HH_dB_mean','L_HV_dB_mean','L_HV_H
 DW<-NULL # fonte retirada
 # Comparacao C/L no mesmo ano: agrega S1 mensal, nao replica L.
 if(!is.null(L)) {
- cy<-g |> filter(indicador=='VH') |> group_by(grupo_id,formacao,tipo,year) |> summarise(C_VH=mean(valor),n_meses=n(),.groups='drop') |> filter(n_meses>=MINANO)
- ly<-L$grupo |> filter(indicador=='L_HV_dB_mean') |> transmute(grupo_id,formacao,tipo,year=as.integer(periodo),L_HV=valor)
- cl<-inner_join(cy,ly,by=c('grupo_id','formacao','tipo','year'));write(cl,'15_bandas_C_L')
- if(nrow(cl)) save(ggplot(cl,aes(C_VH,L_HV,color=tipo))+geom_point(alpha=.6)+facet_wrap(~formacao)+scale_color_manual(values=cores)+labs(title='Radar C e L: informacao complementar?',subtitle='Mesmo grupo, categoria e ano; composicao mensal C versus mosaico L',x='Sentinel-1 VH (dB), media anual',y='PALSAR HV (dB)',color=NULL),'N_radar_C_L',11,5)
+  cy<-g |> filter(indicador=='VH') |> group_by(grupo_id,formacao,tipo,year) |> summarise(C_VH=mean(valor),n_meses=n(),.groups='drop') |> filter(n_meses>=MINANO)
+  ly<-L$grupo |> filter(indicador=='L_HV_dB_mean') |> transmute(grupo_id,formacao,tipo,year=as.integer(periodo),L_HV=valor)
+  cl<-inner_join(cy,ly,by=c('grupo_id','formacao','tipo','year'));write(cl,'15_bandas_C_L')
+  if(nrow(cl)) save(ggplot(cl,aes(C_VH,L_HV,color=tipo))+geom_point(alpha=.6)+facet_wrap(~formacao)+scale_color_manual(values=cores)+labs(title='Radar C e L: informacao complementar?',subtitle='Mesmo grupo, categoria e ano; composicao mensal C versus mosaico L',x='Sentinel-1 VH (dB), media anual',y='PALSAR HV (dB)',color=NULL),'N_radar_C_L',11,5)
 }
 write(tibble(fonte=c('PALSAR','Dynamic World'),arquivos=c(paste(basename(pf),collapse='; '),paste(basename(df),collapse='; ')),periodos=c(if(is.null(L)) 0 else n_distinct(L$raw$periodo),if(is.null(DW)) 0 else n_distinct(DW$raw$periodo))),'00_fontes_complementares')
 # Auditoria espacial: blocos aproximados de 0.25 grau; nao equivalem a validacao.
@@ -235,14 +235,14 @@ write_lines(c('ATLAS V10 — exploratorio, nao protocolo validado.',paste('Janel
 # Contrastes ajustados: remove efeitos estimados de mes e chuva, preservando
 # a tendencia e o nivel medio do contraste de cada grupo.
 adjust <- function(z,y,r1,r2) {
- z<-z |> filter(is.finite(.data[[y]]),is.finite(.data[[r1]]),is.finite(.data[[r2]]),.data[[r1]]>=0,.data[[r2]]>=0) |> mutate(comum=(log1p(.data[[r1]])+log1p(.data[[r2]]))/2,dif=log1p(.data[[r1]])-log1p(.data[[r2]]))
- z$ajustado<-rep(NA_real_,nrow(z))
- if(nrow(z)>=MINMESES && n_distinct(z$year)>=3 && n_distinct(z$month)>=6) {
-  rv<-c('comum','dif');rv<-rv[vapply(z[rv],function(x) sdv(x)>1e-9,logical(1))]
-  m<-lm(reformulate(c('tempo','factor(month)',rv),y),z);beta<-unname(coef(m)['tempo'])
-  if(is.finite(beta)){nu<-fitted(m)-beta*z$tempo;z$ajustado<-z[[y]]-nu+mean(nu)}
- }
- z |> select(date,year,idade,ajustado) 
+  z<-z |> filter(is.finite(.data[[y]]),is.finite(.data[[r1]]),is.finite(.data[[r2]]),.data[[r1]]>=0,.data[[r2]]>=0) |> mutate(comum=(log1p(.data[[r1]])+log1p(.data[[r2]]))/2,dif=log1p(.data[[r1]])-log1p(.data[[r2]]))
+  z$ajustado<-rep(NA_real_,nrow(z))
+  if(nrow(z)>=MINMESES && n_distinct(z$year)>=3 && n_distinct(z$month)>=6) {
+    rv<-c('comum','dif');rv<-rv[vapply(z[rv],function(x) sdv(x)>1e-9,logical(1))]
+    m<-lm(reformulate(c('tempo','factor(month)',rv),y),z);beta<-unname(coef(m)['tempo'])
+    if(is.finite(beta)){nu<-fitted(m)-beta*z$tempo;z$ajustado<-z[[y]]-nu+mean(nu)}
+  }
+  z |> select(date,year,idade,ajustado) 
 }
 ac<-p19 |> filter(indicador %in% core) |> group_by(grupo_id,formacao,indicador) |> group_modify(~bind_rows(adjust(.x,'dp','rain_Focal','rain_Pastagem') |> mutate(contraste='Focal - pastagem'),adjust(.x,'dv','rain_Focal','rain_Vegetacao') |> mutate(contraste='Focal - vegetacao'))) |> ungroup()
 ae<-ac |> filter(is.finite(ajustado)) |> group_by(grupo_id,formacao,indicador,contraste,year) |> summarise(n=n(),v=mean(ajustado),.groups='drop') |> filter(n>=MINANO) |> group_by(formacao,indicador,contraste,year) |> summarise(m=med(v),lo=qt(v,.25),hi=qt(v,.75),n=n(),.groups='drop') |> filter(n>=3)
@@ -253,38 +253,38 @@ if(nrow(ae)) save(ggplot(ae,aes(year,m,color=contraste,fill=contraste,group=cont
 pos<-p19 |> filter(indicador %in% core,is.finite(dp),is.finite(dv)) |> mutate(posicao=case_when(valor_Focal<pmin(valor_Pastagem,valor_Vegetacao)~'Abaixo de ambas',valor_Focal>pmax(valor_Pastagem,valor_Vegetacao)~'Acima de ambas',TRUE~'Entre referencias')) |> group_by(formacao,grupo_id,indicador,year,posicao) |> summarise(n=n(),.groups='drop') |> group_by(formacao,grupo_id,indicador,year) |> mutate(prop=n/sum(n)) |> filter(sum(n)>=MINANO) |> ungroup()
 write(pos,'19_posicao_relativa')
 if(nrow(pos)) {
- pe<-pos |> select(-n) |> pivot_wider(names_from=posicao,values_from=prop,values_fill=0) |> pivot_longer(-c(formacao,grupo_id,indicador,year),names_to='posicao',values_to='prop') |> group_by(formacao,indicador,year,posicao) |> summarise(prop=mean(prop),n=n(),.groups='drop')
- save(ggplot(pe,aes(year,prop,fill=posicao))+geom_col()+facet_grid(indicador~formacao)+scale_y_continuous(labels=scales::percent)+labs(title='Onde a focal se encontra em relacao as referencias?',subtitle='Media das proporcoes anuais por grupo; meses com as tres categorias',x=NULL,y=NULL,fill=NULL),'Q_posicao_relativa',12,13)
+  pe<-pos |> select(-n) |> pivot_wider(names_from=posicao,values_from=prop,values_fill=0) |> pivot_longer(-c(formacao,grupo_id,indicador,year),names_to='posicao',values_to='prop') |> group_by(formacao,indicador,year,posicao) |> summarise(prop=mean(prop),n=n(),.groups='drop')
+  save(ggplot(pe,aes(year,prop,fill=posicao))+geom_col()+facet_grid(indicador~formacao)+scale_y_continuous(labels=scales::percent)+labs(title='Onde a focal se encontra em relacao as referencias?',subtitle='Media das proporcoes anuais por grupo; meses com as tres categorias',x=NULL,y=NULL,fill=NULL),'Q_posicao_relativa',12,13)
 }
 message('Atlas principal concluido; executando complementos V8.')
 # V8: auditoria de PALSAR por mes aproximado de aquisicao e bandas C/L.
 # L_doy_mean e media espacial do dia do ano: nao data exata por pixel.
 # Chuva CHIRPS antes do inicio do mes de aquisicao: aproximacao conservadora.
 if(!is.null(L) && all(c('L_doy_mean','L_HV_dB_mean','L_angle_mean') %in% names(L$raw))) {
- lm0<-L$raw |> filter(L_valid_mean>=Q,is.finite(L_doy_mean),L_doy_mean>=1,L_doy_mean<=366,is.finite(L_HV_dB_mean)) |> mutate(data_L=as.Date(paste0(as.integer(year),'-01-01'))+round(L_doy_mean)-1,mes_L=as.Date(format(data_L,'%Y-%m-01'))) |> filter(as.integer(format(data_L,'%Y'))==year) |> select(grupo_id,unidade_id,formacao,tipo,ano_inicio_vs,year,data_L,mes_L,L_doy_mean,L_angle_mean,L_HV_dB_mean,L_valid_mean)
- # Cada unidade so e comparada com seu mes local. Sem extrapolar antes de 2017.
- sm<-b |> select(grupo_id,unidade_id,date,VH_mean,frac_valida_s1_mean,P_pre60d,P_pre90d)
- clm<-lm0 |> left_join(sm,by=c('grupo_id','unidade_id','mes_L'='date')) |> mutate(VH_mean=if_else(frac_valida_s1_mean>=Q,VH_mean,NA_real_))
- write(clm,'20_PALSAR_mes_aquisicao_aproximado')
- qaL<-clm |> group_by(year,formacao) |> summarise(n=n(),dia_med=med(L_doy_mean),dia_p10=qt(L_doy_mean,.1),dia_p90=qt(L_doy_mean,.9),chuva60=med(P_pre60d),n_C=sum(is.finite(VH_mean)),.groups='drop');write(qaL,'20_PALSAR_aquisicao_qualidade')
- if(nrow(qaL)) save(ggplot(qaL,aes(year,dia_med,color=formacao,fill=formacao))+geom_ribbon(aes(ymin=dia_p10,ymax=dia_p90),alpha=.12,color=NA)+geom_line()+geom_point()+labs(title='Quando o mosaico PALSAR observou as unidades?',subtitle='Dia mediano e P10–P90; mudanca de epoca de aquisicao pode afetar comparacoes',x='Ano',y='Dia do ano',color=NULL,fill=NULL),'R1_PALSAR_calendario',10,5)
- # Comparacao C-L em mes de aquisicao por unidade; contrastes F-P e F-V.
- zcl<-clm |> filter(is.finite(VH_mean),is.finite(L_HV_dB_mean)) |> group_by(grupo_id,formacao,ano_inicio_vs,year,tipo) |> summarise(C=mean(VH_mean),L=mean(L_HV_dB_mean),n=n_distinct(unidade_id),.groups='drop') |> filter(tipo=='Focal'|n>=MINREF) |> select(-n) |> pivot_wider(names_from=tipo,values_from=c(C,L))
- for(t in names(cores))for(v in c('C','L')){n<-paste(v,t,sep='_');if(!n %in% names(zcl))zcl[[n]]<-NA_real_}
- zcl<-zcl |> filter(if_all(all_of(c('C_Focal','C_Pastagem','C_Vegetacao','L_Focal','L_Pastagem','L_Vegetacao')),is.finite)) |> mutate(C_FP=C_Focal-C_Pastagem,L_FP=L_Focal-L_Pastagem,C_FV=C_Focal-C_Vegetacao,L_FV=L_Focal-L_Vegetacao)
- write(zcl,'21_C_L_contrastes_mes_aquisicao')
- if(nrow(zcl)) {
-  zz<-bind_rows(zcl |> transmute(grupo_id,formacao,year,contraste='F-P',C=C_FP,L=L_FP),zcl |> transmute(grupo_id,formacao,year,contraste='F-V',C=C_FV,L=L_FV))
-  rc<-zz |> group_by(formacao,contraste) |> summarise(n=n(),grupos=n_distinct(grupo_id),rho=if(n()>3) cor(C,L,method='spearman') else NA_real_,.groups='drop');write(rc,'21_C_L_correlacoes')
-  save(ggplot(zz,aes(C,L,color=factor(year)))+geom_point(alpha=.55)+facet_grid(contraste~formacao,scales='free')+labs(title='Complementaridade C/L no mes aproximado de aquisicao',subtitle='Contrastes pareados; correlacao descritiva, nao validacao independente',x='Sentinel-1 VH (dB)',y='PALSAR HV (dB)',color='Ano'),'R2_C_L_mes_aquisicao',12,8)
- }
+  lm0<-L$raw |> filter(L_valid_mean>=Q,is.finite(L_doy_mean),L_doy_mean>=1,L_doy_mean<=366,is.finite(L_HV_dB_mean)) |> mutate(data_L=as.Date(paste0(as.integer(year),'-01-01'))+round(L_doy_mean)-1,mes_L=as.Date(format(data_L,'%Y-%m-01'))) |> filter(as.integer(format(data_L,'%Y'))==year) |> select(grupo_id,unidade_id,formacao,tipo,ano_inicio_vs,year,data_L,mes_L,L_doy_mean,L_angle_mean,L_HV_dB_mean,L_valid_mean)
+  # Cada unidade so e comparada com seu mes local. Sem extrapolar antes de 2017.
+  sm<-b |> select(grupo_id,unidade_id,date,VH_mean,frac_valida_s1_mean,P_pre60d,P_pre90d)
+  clm<-lm0 |> left_join(sm,by=c('grupo_id','unidade_id','mes_L'='date')) |> mutate(VH_mean=if_else(frac_valida_s1_mean>=Q,VH_mean,NA_real_))
+  write(clm,'20_PALSAR_mes_aquisicao_aproximado')
+  qaL<-clm |> group_by(year,formacao) |> summarise(n=n(),dia_med=med(L_doy_mean),dia_p10=qt(L_doy_mean,.1),dia_p90=qt(L_doy_mean,.9),chuva60=med(P_pre60d),n_C=sum(is.finite(VH_mean)),.groups='drop');write(qaL,'20_PALSAR_aquisicao_qualidade')
+  if(nrow(qaL)) save(ggplot(qaL,aes(year,dia_med,color=formacao,fill=formacao))+geom_ribbon(aes(ymin=dia_p10,ymax=dia_p90),alpha=.12,color=NA)+geom_line()+geom_point()+labs(title='Quando o mosaico PALSAR observou as unidades?',subtitle='Dia mediano e P10–P90; mudanca de epoca de aquisicao pode afetar comparacoes',x='Ano',y='Dia do ano',color=NULL,fill=NULL),'R1_PALSAR_calendario',10,5)
+  # Comparacao C-L em mes de aquisicao por unidade; contrastes F-P e F-V.
+  zcl<-clm |> filter(is.finite(VH_mean),is.finite(L_HV_dB_mean)) |> group_by(grupo_id,formacao,ano_inicio_vs,year,tipo) |> summarise(C=mean(VH_mean),L=mean(L_HV_dB_mean),n=n_distinct(unidade_id),.groups='drop') |> filter(tipo=='Focal'|n>=MINREF) |> select(-n) |> pivot_wider(names_from=tipo,values_from=c(C,L))
+  for(t in names(cores))for(v in c('C','L')){n<-paste(v,t,sep='_');if(!n %in% names(zcl))zcl[[n]]<-NA_real_}
+  zcl<-zcl |> filter(if_all(all_of(c('C_Focal','C_Pastagem','C_Vegetacao','L_Focal','L_Pastagem','L_Vegetacao')),is.finite)) |> mutate(C_FP=C_Focal-C_Pastagem,L_FP=L_Focal-L_Pastagem,C_FV=C_Focal-C_Vegetacao,L_FV=L_Focal-L_Vegetacao)
+  write(zcl,'21_C_L_contrastes_mes_aquisicao')
+  if(nrow(zcl)) {
+    zz<-bind_rows(zcl |> transmute(grupo_id,formacao,year,contraste='F-P',C=C_FP,L=L_FP),zcl |> transmute(grupo_id,formacao,year,contraste='F-V',C=C_FV,L=L_FV))
+    rc<-zz |> group_by(formacao,contraste) |> summarise(n=n(),grupos=n_distinct(grupo_id),rho=if(n()>3) cor(C,L,method='spearman') else NA_real_,.groups='drop');write(rc,'21_C_L_correlacoes')
+    save(ggplot(zz,aes(C,L,color=factor(year)))+geom_point(alpha=.55)+facet_grid(contraste~formacao,scales='free')+labs(title='Complementaridade C/L no mes aproximado de aquisicao',subtitle='Contrastes pareados; correlacao descritiva, nao validacao independente',x='Sentinel-1 VH (dB)',y='PALSAR HV (dB)',color='Ano'),'R2_C_L_mes_aquisicao',12,8)
+  }
 }
 # V8: coortes PALSAR alinhadas ao ano MapBiomas, sem misturar com serie mensal.
 if(!is.null(L)) {
- lp<-L$pares |> left_join(select(foc,grupo_id,ano_inicio_vs),by='grupo_id') |> mutate(year=as.integer(periodo),idade=year-ano_inicio_vs) |> filter(indicador %in% c('L_HV_dB_mean','L_HH_dB_mean','L_RVI_dual_mean'),if_all(all_of(names(cores)),is.finite))
- le<-lp |> select(grupo_id,formacao,ano_inicio_vs,idade,indicador,all_of(names(cores))) |> pivot_longer(all_of(names(cores)),names_to='tipo',values_to='v') |> group_by(formacao,ano_inicio_vs,idade,indicador,tipo) |> summarise(m=med(v),lo=qt(v,.25),hi=qt(v,.75),n=n_distinct(grupo_id),.groups='drop') |> filter(n>=3)
- write(le,'22_PALSAR_envelopes_deteccao')
- if(nrow(le)) save(ggplot(filter(le,indicador=='L_HV_dB_mean'),aes(idade,m,color=tipo,fill=tipo))+geom_vline(xintercept=0,linetype=2)+geom_ribbon(aes(ymin=lo,ymax=hi),alpha=.15,color=NA)+geom_line()+geom_point(size=1)+facet_grid(ano_inicio_vs~formacao)+scale_color_manual(values=cores)+scale_fill_manual(values=cores)+labs(title='PALSAR HV antes e depois da transicao cartografica',subtitle='Mediana e P25-P75; anos de deteccao separados; sem ajuste climatico',x='Ano relativo ao MapBiomas',y='HV (dB)',color=NULL,fill=NULL),'R3_PALSAR_anos_deteccao',12,10)
+  lp<-L$pares |> left_join(select(foc,grupo_id,ano_inicio_vs),by='grupo_id') |> mutate(year=as.integer(periodo),idade=year-ano_inicio_vs) |> filter(indicador %in% c('L_HV_dB_mean','L_HH_dB_mean','L_RVI_dual_mean'),if_all(all_of(names(cores)),is.finite))
+  le<-lp |> select(grupo_id,formacao,ano_inicio_vs,idade,indicador,all_of(names(cores))) |> pivot_longer(all_of(names(cores)),names_to='tipo',values_to='v') |> group_by(formacao,ano_inicio_vs,idade,indicador,tipo) |> summarise(m=med(v),lo=qt(v,.25),hi=qt(v,.75),n=n_distinct(grupo_id),.groups='drop') |> filter(n>=3)
+  write(le,'22_PALSAR_envelopes_deteccao')
+  if(nrow(le)) save(ggplot(filter(le,indicador=='L_HV_dB_mean'),aes(idade,m,color=tipo,fill=tipo))+geom_vline(xintercept=0,linetype=2)+geom_ribbon(aes(ymin=lo,ymax=hi),alpha=.15,color=NA)+geom_line()+geom_point(size=1)+facet_grid(ano_inicio_vs~formacao)+scale_color_manual(values=cores)+scale_fill_manual(values=cores)+labs(title='PALSAR HV antes e depois da transicao cartografica',subtitle='Mediana e P25-P75; anos de deteccao separados; sem ajuste climatico',x='Ano relativo ao MapBiomas',y='HV (dB)',color=NULL,fill=NULL),'R3_PALSAR_anos_deteccao',12,10)
 }
 message('Complementos V8 concluidos.')
 
@@ -292,12 +292,12 @@ message('Complementos V8 concluidos.')
 bydet<-tr |> group_by(formacao,ano_inicio_vs,idade,indicador,tipo) |> summarise(n=n_distinct(grupo_id),m=med(media),lo=qt(media,.25),hi=qt(media,.75),.groups='drop')
 write(bydet,'23_envelopes_por_ano_deteccao')
 for(ii in intersect(c('NDVI','EVI','NBR2','VH','VV','PSRI','VH_stdDev','VH_spatial_sd'),unique(bydet$indicador))){
- q<-bydet |> filter(indicador==ii,n>=3)
- if(nrow(q))save(ggplot(q,aes(idade,m,color=tipo,fill=tipo,group=tipo))+geom_vline(xintercept=0,linetype=2)+geom_ribbon(aes(ymin=lo,ymax=hi),alpha=.12,color=NA)+geom_line()+geom_point(size=1)+facet_grid(ano_inicio_vs~formacao,scales='free_y')+scale_color_manual(values=cores)+scale_fill_manual(values=cores)+labs(title=paste(ii,'antes e depois da deteccao'),subtitle='Mediana e P25–P75; n >=3 por ponto; ano zero nao e data ecologica',x='Anos relativos a deteccao MapBiomas',y=ii,color=NULL,fill=NULL),paste0('S_evento_',ii),12,14)
+  q<-bydet |> filter(indicador==ii,n>=3)
+  if(nrow(q))save(ggplot(q,aes(idade,m,color=tipo,fill=tipo,group=tipo))+geom_vline(xintercept=0,linetype=2)+geom_ribbon(aes(ymin=lo,ymax=hi),alpha=.12,color=NA)+geom_line()+geom_point(size=1)+facet_grid(ano_inicio_vs~formacao,scales='free_y')+scale_color_manual(values=cores)+scale_fill_manual(values=cores)+labs(title=paste(ii,'antes e depois da deteccao'),subtitle='Mediana e P25–P75; n >=3 por ponto; ano zero nao e data ecologica',x='Anos relativos a deteccao MapBiomas',y=ii,color=NULL,fill=NULL),paste0('S_evento_',ii),12,14)
 }
 # Auditoria de aquisicao e dias CHIRPS: nao usar numero da orbita como covariavel continua.
 if(all(c('orbit_s1_min_min','orbit_s1_max_max')%in%names(b))){
- qa<-b |> group_by(formacao,year) |> summarise(n=n(),n_orbita_unica=sum(is.finite(orbit_s1_min_min)&orbit_s1_min_min==orbit_s1_max_max,na.rm=TRUE),n_orbita_mista=sum(is.finite(orbit_s1_min_min)&orbit_s1_min_min!=orbit_s1_max_max,na.rm=TRUE),.groups='drop');write(qa,'24_orbita_qualidade')
+  qa<-b |> group_by(formacao,year) |> summarise(n=n(),n_orbita_unica=sum(is.finite(orbit_s1_min_min)&orbit_s1_min_min==orbit_s1_max_max,na.rm=TRUE),n_orbita_mista=sum(is.finite(orbit_s1_min_min)&orbit_s1_min_min!=orbit_s1_max_max,na.rm=TRUE),.groups='drop');write(qa,'24_orbita_qualidade')
 }
 if(all(c('P_pre60d_dias_validos','P_pre60d_dias_esperados')%in%names(b)))write(b |> group_by(year,formacao) |> summarise(n=n(),incompletos=sum(P_pre60d_dias_validos!=P_pre60d_dias_esperados,na.rm=TRUE),.groups='drop'),'24_CHIRPS_qualidade')
 # Sintese textual: perguntas centrais; resultados nao equivalem a validacao biofisica.
@@ -307,11 +307,11 @@ writeLines(c('ATLAS V10 - perguntas e evidencias','1. Quais sinais distinguem as
 # Historico cartografico anual, opcional mas recomendado para interpretar sinal anterior.
 hf<-findf('^caatinga_historico_mapbiomas_.*atlas_v10.*\\.csv$')
 if(length(hf)){
- h<-readset(hf,ka);if(nrow(anti_join(h,meta,by=c('grupo_id','unidade_id'))))stop('Historico de outra campanha')
- h<-h |> select(grupo_id,unidade_id,year,starts_with('mb_')) |> left_join(select(meta,grupo_id,unidade_id,tipo,formacao,ano_inicio_vs),by=c('grupo_id','unidade_id')) |> mutate(rel=year-ano_inicio_vs)
- write(h,'25_historico_cartografico')
- h1<-h |> filter(tipo=='Focal',mb_valid>=Q) |> pivot_longer(cols=any_of(c("mb_pasto","mb_vs","mb_primaria","mb_floresta","mb_savana","mb_herb","mb_campestre","mb_mosaico","mb_agricultura","mb_outros_antropicos")),names_to='classe',values_to='proporcao') |> group_by(formacao,ano_inicio_vs,rel,classe) |> summarise(n=sum(is.finite(proporcao)),m=med(proporcao),lo=qt(proporcao,.25),hi=qt(proporcao,.75),.groups='drop') |> filter(n>=3)
- write(h1,'25_historico_envelopes');if(nrow(h1))save(ggplot(h1,aes(rel,m,color=classe,fill=classe))+geom_vline(xintercept=0,linetype=2)+geom_ribbon(aes(ymin=lo,ymax=hi),alpha=.12,color=NA)+geom_line()+geom_point(size=1)+facet_grid(ano_inicio_vs~formacao)+scale_y_continuous(labels=scales::percent)+labs(title='Historico da composicao cartografica das focais',subtitle='Proporcao de pixels MapBiomas; nao fracao biofisica; mediana e P25-P75',x='Anos relativos a deteccao',y='Proporcao cartografica',color=NULL,fill=NULL),'T_historico_MapBiomas',12,14)
+  h<-readset(hf,ka);if(nrow(anti_join(h,meta,by=c('grupo_id','unidade_id'))))stop('Historico de outra campanha')
+  h<-h |> select(grupo_id,unidade_id,year,starts_with('mb_')) |> left_join(select(meta,grupo_id,unidade_id,tipo,formacao,ano_inicio_vs),by=c('grupo_id','unidade_id')) |> mutate(rel=year-ano_inicio_vs)
+  write(h,'25_historico_cartografico')
+  h1<-h |> filter(tipo=='Focal',mb_valid>=Q) |> pivot_longer(cols=any_of(c("mb_pasto","mb_vs","mb_primaria","mb_floresta","mb_savana","mb_herb","mb_campestre","mb_mosaico","mb_agricultura","mb_outros_antropicos")),names_to='classe',values_to='proporcao') |> group_by(formacao,ano_inicio_vs,rel,classe) |> summarise(n=sum(is.finite(proporcao)),m=med(proporcao),lo=qt(proporcao,.25),hi=qt(proporcao,.75),.groups='drop') |> filter(n>=3)
+  write(h1,'25_historico_envelopes');if(nrow(h1))save(ggplot(h1,aes(rel,m,color=classe,fill=classe))+geom_vline(xintercept=0,linetype=2)+geom_ribbon(aes(ymin=lo,ymax=hi),alpha=.12,color=NA)+geom_line()+geom_point(size=1)+facet_grid(ano_inicio_vs~formacao)+scale_y_continuous(labels=scales::percent)+labs(title='Historico da composicao cartografica das focais',subtitle='Proporcao de pixels MapBiomas; nao fracao biofisica; mediana e P25-P75',x='Anos relativos a deteccao',y='Proporcao cartografica',color=NULL,fill=NULL),'T_historico_MapBiomas',12,14)
 }
 
 # EXTENSAO 2026: compara janeiro-novembro de 2025 e 2026 nos mesmos meses validos
@@ -337,3 +337,4 @@ for(ii in unique(pae$indicador)){z<-filter(pae,indicador==ii,n>=3);if(nrow(z))sa
 # Compara a focal com a media das mudancas P e V. Nao exige separabilidade.
 raw<-p |> filter(idade %in% -2:3,month<=11,is.finite(valor_Focal),is.finite(valor_Pastagem),is.finite(valor_Vegetacao)) |> mutate(excesso=valor_Focal-(valor_Pastagem+valor_Vegetacao)/2) |> group_by(grupo_id,indicador,month) |> filter(n_distinct(idade)==6) |> ungroup() |> group_by(grupo_id,formacao,ano_inicio_vs,indicador,idade) |> summarise(nmes=n_distinct(month),valor=med(excesso),.groups='drop') |> filter(nmes>=6) |> pivot_wider(names_from=idade,values_from=valor,names_prefix='r')
 if(all(paste0('r',-2:3)%in%names(raw))){vel<-raw |> transmute(grupo_id,formacao,ano_inicio_vs,indicador,`-2 a -1`=`r-1`-`r-2`,`-1 a +1`=(r1-`r-1`)/2,`+1 a +2`=r2-r1,`+2 a +3`=r3-r2) |> pivot_longer(cols=-c(grupo_id,formacao,ano_inicio_vs,indicador),names_to='janela',values_to='velocidade');write(vel,'27_velocidade_painel_fixo');vs<-vel |> group_by(formacao,indicador,janela) |> summarise(n=sum(is.finite(velocidade)),m=med(velocidade),lo=qt(velocidade,.25),hi=qt(velocidade,.75),.groups='drop');write(vs,'27_velocidade_sintese');for(ii in unique(vs$indicador)){z<-filter(vs,indicador==ii,n>=3);if(nrow(z))save(ggplot(z,aes(factor(janela,levels=c('-2 a -1','-1 a +1','+1 a +2','+2 a +3')),m,group=formacao,color=formacao))+geom_hline(yintercept=0,linetype=2)+geom_line()+geom_point()+geom_errorbar(aes(ymin=lo,ymax=hi),width=.12)+labs(title=paste('Prancha B |',ii),subtitle='Mudanca excedente por ano; mesmas focais/meses; P25-P75',x='Janela relativa',y='Unidade original / ano',color=NULL),paste0('U_prancha_B_',ii),10,5)}}
+

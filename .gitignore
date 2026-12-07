@@ -1,0 +1,17 @@
+# Caatinga V10 — dados e produtos locais do R
+# Funciona tanto na raiz quanto dentro da pasta R.
+dados/
+resultados_atlas/
+resultados_07A/
+resultados_07B/
+resultados_matriz/
+
+# Arquivos de sessao e caches do RStudio
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+*.rds
+
+# Arquivos compactados locais
+*.zip
