@@ -8,7 +8,7 @@ O objetivo é identificar quais sinais remotos, sobretudo a partir de imagens or
 
 ![Focais e referências locais](documentacao/pareamento.png)
 
-Cada focal é comparada com referências próximas de pastagem persistente e vegetação nativa estável (até três de cada). A V10 prevê dez focais por combinação de formação e ano de detecção MapBiomas (2017–2023), totalizando até 210 grupos. As cotas, pureza, referências faltantes e locais reutilizados são auditados.
+Cada focal é comparada com referências próximas de pastagem persistente e vegetação nativa estável (até três de cada). A V10 prevê dez focais por combinação de formação e ano de detecção da regeneração a partir do MapBiomas, Col. 11, (2017–2023), totalizando até 210 grupos. As cotas, pureza, referências faltantes e locais reutilizados são auditados.
 
 ## 2. O que o pixel informa?
 
