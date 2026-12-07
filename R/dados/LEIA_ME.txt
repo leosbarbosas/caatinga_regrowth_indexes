@@ -1,1 +1,0 @@
-Coloque aqui exclusivamente os CSVs de produção da V10, descompactados. Não misture exportações anuais e completas sobrepostas, nem diagnósticos. Consulte README.md.

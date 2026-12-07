@@ -2,25 +2,38 @@
 
 **Atlas de indicadores de sensoriamento remoto para monitoramento da regeneração**
 
-O objetivo é identificar quais sinais remotos, sobretudo a partir de imagens orbitais gratuitas, de fácil acesso e ampla disponibilidade, são capazes de distinguir de coberturas de referência e quais acompanham sua transformação, em cada formação vegetal. A seleção final decorre do diagnóstico e dos testes de robustez, não de uma pontuação de sucesso ecológico.
+O objetivo é identificar quais sinais remotos, sobretudo a partir de imagens orbitais gratuitas, de fácil acesso e ampla disponibilidade, são capazes de distinguir coberturas de referência e quais acompanham sua transformação, em cada formação vegetal. A seleção final decorre do diagnóstico e dos testes de robustez, não de uma pontuação de sucesso ecológico.
+
+## O que pretendemos responder?
+
+![Quatro eixos da investigação: condição, transformação, heterogeneidade e complementaridade](documentacao/quatro_eixos.svg)
 
 ## 1. Como construímos a comparação?
 
 ![Focais e referências locais](documentacao/pareamento.png)
 
-Cada focal é comparada com referências próximas de pastagem persistente e vegetação nativa estável (até três de cada). A V10 prevê dez focais por combinação de formação e ano de detecção da regeneração a partir do MapBiomas, Col. 11, (2017–2023), totalizando até 210 grupos. As cotas, pureza, referências faltantes e locais reutilizados são auditados.
+Cada focal é comparada com referências próximas de pastagem persistente e vegetação nativa estável (até três de cada). A V10 prevê dez focais por combinação de formação e ano de detecção da regeneração a partir do MapBiomas, Coleção 11 (2017–2023), totalizando até 210 grupos. As cotas, pureza, referências faltantes e locais reutilizados são auditados.
 
 ## 2. O que o pixel informa?
 
 ![Intensidade, dispersão e amplitude](documentacao/metricas.png)
 
-| Família de sinais | Indicadores | Interpretação possível |
-|---|---|---|
-| Verdor e fenologia | NDVI, EVI, NDRE, SAVI | Atividade vegetativa espectral |
-| Resposta NIR/SWIR | NBR, NBR2, NDMI, BSI | Condição espectral da cobertura, umidade e exposição do solo |
-| Pigmentos e senescência | PSRI | Contraste espectral associado à senescência |
-| Radar | VH, VV, RVI | Resposta à vegetação, superfície, umidade e geometria |
-| Dispersão e dinâmica | DP, percentis, amplitudes, velocidades | Variabilidade espacial e temporal dos sinais anteriores |
+| Família de sinais | Indicadores | Interpretação possível | Referências científicas (DOI) |
+|---|---|---|---|
+| Verdor e fenologia | NDVI, EVI | Verdor, atividade vegetativa espectral e sazonalidade | [Huete et al. (2002)](https://doi.org/10.1016/S0034-4257(02)00096-2); [Cunha et al. (2022) — Caatinga](https://doi.org/10.3390/rs14112637) |
+| Verdor e influência do solo | SAVI | Atividade vegetativa espectral com ajuste para influência do fundo de solo | [Huete (1988)](https://doi.org/10.1016/0034-4257(88)90106-X) |
+| Red edge e pigmentos | NDRE | Sensibilidade à clorofila e às propriedades do dossel | [Delegido et al. (2011)](https://doi.org/10.3390/s110707063) |
+| Resposta NIR/SWIR | NBR | Contraste espectral sensível a perturbações, mudanças da cobertura e recuperação pós-fogo | [Estudo de recuperação pós-fogo (2019)](https://doi.org/10.1088/1748-9326/ab083d); [Estudo em gradiente semiárido (2023)](https://doi.org/10.1016/j.ecoinf.2023.102304) |
+| Resposta SWIR/SWIR | NBR2 | Sensibilidade à umidade e à composição espectral de solo e material vegetal seco | [Estudo sobre resíduos vegetais e umidade (2016)](https://doi.org/10.3390/rs8080660) (mesma formulação do NDTI) |
+| Resposta NIR/SWIR | NDMI | Sensibilidade à água na vegetação e à condição espectral da cobertura | [Gao (1996)](https://doi.org/10.1016/S0034-4257(96)00067-3) (fundamentação física; bandas distintas do NDMI utilizado) |
+| Exposição espectral do solo | BSI | Contraste associado ao solo exposto; não equivale à sua fração de cobertura | [Revisão sobre identificação de solo exposto (2025)](https://doi.org/10.3390/rs17040630) |
+| Pigmentos e senescência | PSRI | Contraste espectral associado a mudanças de pigmentos durante a senescência | [Merzlyak et al. (1999)](https://doi.org/10.1034/j.1399-3054.1999.106119.x); [Sims & Gamon (2002)](https://doi.org/10.1016/S0034-4257(02)00010-X) |
+| Radar — polarização cruzada | VH | Sensibilidade à dispersão volumétrica, elementos vegetais e umidade | [Thijssen et al. (2025) — savanas](https://doi.org/10.1002/rse2.70006); [Jesus et al. (2023) — Caatinga](https://doi.org/10.1007/s40333-023-0017-4) |
+| Radar — copolarização | VV | Sensibilidade à superfície, rugosidade, umidade e interação solo–vegetação | [Thijssen et al. (2025)](https://doi.org/10.1002/rse2.70006); [Jesus et al. (2023)](https://doi.org/10.1007/s40333-023-0017-4) |
+| Radar — resposta relativa | RVI | Contribuição relativa das polarizações; derivado de VH e VV em escala linear | [Estudo comparativo de índices radar (2025)](https://doi.org/10.1111/plb.70036) (distingue RVI dual-pol de DpRVI) |
+| Dispersão e dinâmica | DP, percentis, amplitudes, velocidades | Variabilidade espacial e temporal dos sinais anteriores | Métricas descritivas do atlas; contexto fenológico: [Cunha et al. (2022)](https://doi.org/10.3390/rs14112637) |
+
+As referências fundamentam a interpretação física dos sinais ou documentam aplicações relacionadas, não validam automaticamente os índices como medidas de regeneração na Caatinga. As adaptações às bandas Sentinel-2 (especialmente PSRI e NDMI) e a transferência de resultados de outros ecossistemas exigem cautela.
 
 Média, DP e P10/P50/P90 espaciais são extraídos no GEE. A amplitude P90−P10 e as métricas temporais são calculadas no R. DP descreve dispersão, não configuração espacial. Nenhum desses sinais mede diretamente densidade, biomassa ou diversidade.
 
